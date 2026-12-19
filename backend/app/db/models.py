@@ -37,7 +37,7 @@ class CandidateProfile(Base):
 
 
 class InterviewSession(Base):
-    """Represents a single interview session linked to a candidate profile."""
+    """Represents a configured interview session linked to a candidate profile."""
 
     __tablename__ = "interview_sessions"
 
@@ -49,13 +49,25 @@ class InterviewSession(Base):
         index=True,
     )
     target_role = Column(String(255), nullable=True)
+    experience_level = Column(String(64), nullable=False, default="Not Specified")
     mode = Column(String(64), nullable=False, default="pending")
-    status = Column(String(32), nullable=False, default="created")
+    difficulty = Column(String(32), nullable=False, default="Intermediate")
+    duration_minutes = Column(Integer, nullable=False, default=30)
+    question_count = Column(Integer, nullable=False, default=5)
+    programming_language = Column(String(32), nullable=True)
+    topics_json = Column(Text, nullable=False, default="[]")
+    status = Column(String(32), nullable=False, default="configured")
     overall_score = Column(Float, nullable=True)
     created_at = Column(DateTime(timezone=True), nullable=False, default=_utc_now)
     updated_at = Column(DateTime(timezone=True), nullable=False, default=_utc_now, onupdate=_utc_now)
 
     candidate_profile = relationship("CandidateProfile", back_populates="interview_sessions")
+    questions = relationship(
+        "InterviewQuestion",
+        back_populates="session",
+        order_by="InterviewQuestion.display_order",
+        cascade="all, delete-orphan",
+    )
     integrity_events = relationship(
         "IntegrityEvent",
         back_populates="session",
@@ -63,8 +75,32 @@ class InterviewSession(Base):
     )
 
 
+class InterviewQuestion(Base):
+    """Persisted AI-generated question for an interview session."""
+
+    __tablename__ = "interview_questions"
+
+    id = Column(Integer, primary_key=True, index=True)
+    session_id = Column(
+        Integer,
+        ForeignKey("interview_sessions.id", ondelete="CASCADE"),
+        nullable=False,
+        index=True,
+    )
+    question_text = Column(Text, nullable=False)
+    question_type = Column(String(32), nullable=False)
+    difficulty = Column(String(32), nullable=False)
+    topic = Column(String(128), nullable=False)
+    display_order = Column(Integer, nullable=False)
+    mcq_choices_json = Column(Text, nullable=True)
+    coding_test_cases_json = Column(Text, nullable=True)
+    created_at = Column(DateTime(timezone=True), nullable=False, default=_utc_now)
+
+    session = relationship("InterviewSession", back_populates="questions")
+
+
 class IntegrityEvent(Base):
-    """Logs proctoring and integrity events during an interview session."""
+    """Logs transparent, advisory integrity events during an interview session."""
 
     __tablename__ = "integrity_events"
 

@@ -5,6 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.db.database import init_db
+from app.routers.interviews import router as interviews_router
 from app.routers.profile import router as profile_router
 from app.routers.resume import router as resume_router
 
@@ -28,6 +29,7 @@ app.add_middleware(
 
 app.include_router(resume_router, prefix="/api/resumes")
 app.include_router(profile_router, prefix="/api/profiles")
+app.include_router(interviews_router, prefix="/api/interviews")
 
 
 @app.get("/")

@@ -2,14 +2,16 @@ import React, { useState } from 'react';
 import { CogniviewLogo } from '../CogniviewLogo';
 import { ResumeUpload } from './ResumeUpload';
 import { CandidateProfileReview } from './CandidateProfileReview';
+import { InterviewSetup } from './InterviewSetup';
 import { parseResumeFile } from '../../services/resumeApi';
 import { extractCandidateProfile, updateCandidateProfile } from '../../services/profileApi';
+import { createInterviewSession } from '../../services/interviewApi';
 
 const INTERVIEW_STEP_LABELS = [
   { number: 1, label: 'Resume Upload' },
   { number: 2, label: 'Profile Review' },
-  { number: 3, label: 'AI Interview' },
-  { number: 4, label: 'Evaluation' },
+  { number: 3, label: 'Interview Setup' },
+  { number: 4, label: 'Interview Session' },
 ];
 
 export function InterviewPage({ onBackToDashboard }) {
@@ -25,7 +27,17 @@ export function InterviewPage({ onBackToDashboard }) {
   const [profileSaveSuccess, setProfileSaveSuccess] = useState('');
   const [readyForSetup, setReadyForSetup] = useState(false);
 
-  const currentStep = profileResponse ? 2 : 1;
+  const [isCreatingSession, setIsCreatingSession] = useState(false);
+  const [sessionError, setSessionError] = useState('');
+  const [interviewSession, setInterviewSession] = useState(null);
+
+  const currentStep = interviewSession
+    ? 4
+    : readyForSetup && profileResponse
+      ? 3
+      : profileResponse
+        ? 2
+        : 1;
 
   const handleFileSelect = (file) => {
     setSelectedResume(file);
@@ -35,6 +47,8 @@ export function InterviewPage({ onBackToDashboard }) {
     setProfileSaveError('');
     setProfileSaveSuccess('');
     setReadyForSetup(false);
+    setInterviewSession(null);
+    setSessionError('');
   };
 
   const runProfileExtraction = async (parsedData) => {
@@ -113,6 +127,25 @@ export function InterviewPage({ onBackToDashboard }) {
     }
   };
 
+  const handleCreateSession = async (config) => {
+    if (isCreatingSession) return;
+    setIsCreatingSession(true);
+    setSessionError('');
+
+    try {
+      const created = await createInterviewSession(config);
+      setInterviewSession(created);
+    } catch (error) {
+      setSessionError(
+        error instanceof Error && error.message
+          ? error.message
+          : 'Unable to create interview session.'
+      );
+    } finally {
+      setIsCreatingSession(false);
+    }
+  };
+
   const handleResetToUpload = () => {
     setSelectedResume(null);
     setParsedResume(null);
@@ -121,6 +154,8 @@ export function InterviewPage({ onBackToDashboard }) {
     setProfileSaveError('');
     setProfileSaveSuccess('');
     setReadyForSetup(false);
+    setInterviewSession(null);
+    setSessionError('');
   };
 
   const isBusy = isUploading || isProfiling;
@@ -195,39 +230,124 @@ export function InterviewPage({ onBackToDashboard }) {
           </ol>
         </nav>
 
-        {readyForSetup && profileResponse ? (
-          /* Post-save Interview Setup readiness confirmation */
+        {interviewSession ? (
+          /* Step 4 (Phase 3A): Session Summary & Generated Question Preview */
           <section
-            aria-label="Interview setup ready"
+            aria-label="Interview session summary and question preview"
             className="rounded-3xl border border-violet-100 bg-white p-6 shadow-[0_20px_55px_-18px_rgba(124,58,237,0.2)] sm:p-10"
           >
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
-              <span className="h-2 w-2 rounded-full bg-emerald-500" />
-              Candidate Profile Confirmed
-            </span>
-            <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
-              Ready for Interview Setup
-            </h1>
-            <p className="mt-2 text-sm text-slate-600 sm:text-base">
-              Profile{' '}
-              <strong className="font-semibold text-slate-800">
-                {profileResponse.profile.candidate_name || `#${profileResponse.profile_id}`}
-              </strong>{' '}
-              ({profileResponse.profile.experience_level}) with{' '}
-              <strong className="font-semibold text-slate-800">
-                {profileResponse.profile.skills.length}
-              </strong>{' '}
-              skills is saved in SQLite. Interview mode selection and live AI sessions will be
-              connected in Phase 3.
-            </p>
+            <div className="flex flex-wrap items-start justify-between gap-4">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50 px-3.5 py-1 text-xs font-semibold text-emerald-700">
+                  <span className="h-2 w-2 rounded-full bg-emerald-500" />
+                  Session #{interviewSession.id} Configured &amp; Saved
+                </span>
+                <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
+                  Your personalized interview is ready
+                </h1>
+                <p className="mt-1.5 text-sm text-slate-600">
+                  {interviewSession.question_count} questions generated for{' '}
+                  <strong className="font-semibold text-slate-800">
+                    {interviewSession.target_role}
+                  </strong>{' '}
+                  ({interviewSession.difficulty}). Live interview and chatbot rooms will launch in
+                  Phase 3B &amp; 3C.
+                </p>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => setInterviewSession(null)}
+                className="rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 sm:text-sm"
+              >
+                Reconfigure Session
+              </button>
+            </div>
+
+            <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <div className="rounded-2xl border border-violet-100 bg-[#faf9fe] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Mode
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {interviewSession.mode === 'live_video' ? 'Live Video' : 'Chatbot Tech'}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-violet-100 bg-[#faf9fe] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Duration
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {interviewSession.duration_minutes} mins
+                </p>
+              </div>
+              <div className="rounded-2xl border border-violet-100 bg-[#faf9fe] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Difficulty
+                </p>
+                <p className="mt-1 text-sm font-semibold text-violet-700">
+                  {interviewSession.difficulty}
+                </p>
+              </div>
+              <div className="rounded-2xl border border-violet-100 bg-[#faf9fe] p-3.5">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Language
+                </p>
+                <p className="mt-1 text-sm font-semibold text-slate-800">
+                  {interviewSession.programming_language || 'Spoken / N/A'}
+                </p>
+              </div>
+            </div>
+
+            {/* Generated Questions Preview */}
+            <div className="mt-7 space-y-3">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-slate-500">
+                Generated Question Preview ({interviewSession.questions.length})
+              </h2>
+              {interviewSession.questions.map((q) => (
+                <div
+                  key={q.id}
+                  className="rounded-2xl border border-violet-100 bg-[#faf9fe] p-4"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                    <span className="font-bold text-violet-700">
+                      Q{q.display_order} &bull; {q.question_type.replace('_', ' ').toUpperCase()}
+                    </span>
+                    <span className="rounded-full bg-white px-2.5 py-0.5 font-medium text-slate-600 ring-1 ring-violet-100">
+                      {q.topic}
+                    </span>
+                  </div>
+                  <p className="mt-2 text-sm font-medium leading-relaxed text-slate-800">
+                    {q.question_text}
+                  </p>
+                  {q.mcq_choices && q.mcq_choices.length > 0 && (
+                    <ul className="mt-2.5 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {q.mcq_choices.map((choice, idx) => (
+                        <li
+                          key={`${q.id}-choice-${idx}`}
+                          className="rounded-lg border border-violet-100 bg-white px-3 py-1.5 text-xs text-slate-600"
+                        >
+                          {choice}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {q.coding_test_cases && q.coding_test_cases.length > 0 && (
+                    <p className="mt-2 text-xs font-medium text-violet-700">
+                      Includes {q.coding_test_cases.length} coding test case(s)
+                    </p>
+                  )}
+                </div>
+              ))}
+            </div>
 
             <div className="mt-8 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-6">
               <button
                 type="button"
-                onClick={() => setReadyForSetup(false)}
-                className="rounded-full border border-violet-200 bg-violet-50 px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100"
+                onClick={handleResetToUpload}
+                className="rounded-full border border-violet-200 bg-white px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-50"
               >
-                Back to Profile Review
+                Start Over
               </button>
               <button
                 type="button"
@@ -238,8 +358,21 @@ export function InterviewPage({ onBackToDashboard }) {
               </button>
             </div>
           </section>
+        ) : readyForSetup && profileResponse ? (
+          /* Step 3: Interview Configuration */
+          <InterviewSetup
+            profileResponse={profileResponse}
+            isCreating={isCreatingSession}
+            apiError={sessionError}
+            onCreateSession={handleCreateSession}
+            onBackToProfile={() => {
+              setSessionError('');
+              setReadyForSetup(false);
+            }}
+            onBackToDashboard={onBackToDashboard}
+          />
         ) : profileResponse ? (
-          /* Phase 2: Editable AI Candidate Profile Review */
+          /* Step 2: Editable AI Candidate Profile Review */
           <CandidateProfileReview
             key={profileResponse.profile_id}
             profileResponse={profileResponse}
@@ -275,7 +408,6 @@ export function InterviewPage({ onBackToDashboard }) {
               />
             </div>
 
-            {/* If resume text was parsed but AI profiling failed, show extracted text preview */}
             {parsedResume && (
               <div className="mt-5 rounded-2xl border border-violet-100 bg-[#faf9fe] p-4">
                 <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -300,7 +432,6 @@ export function InterviewPage({ onBackToDashboard }) {
               </div>
             )}
 
-            {/* Backend API error banner */}
             {apiError && (
               <div
                 role="alert"
@@ -325,7 +456,6 @@ export function InterviewPage({ onBackToDashboard }) {
               </div>
             )}
 
-            {/* Bottom status / action bar */}
             <div className="mt-8 flex flex-col items-start justify-between gap-4 border-t border-slate-100 pt-6 sm:flex-row sm:items-center">
               <p className="text-xs text-slate-500">
                 {isUploading
