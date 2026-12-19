@@ -1,22 +1,33 @@
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.core.config import settings
+from app.db.database import init_db
+from app.routers.profile import router as profile_router
 from app.routers.resume import router as resume_router
 
-app = FastAPI(title="Cogniview API")
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    """Initialize database tables on application startup."""
+    init_db()
+    yield
+
+
+app = FastAPI(title=settings.APP_NAME, lifespan=lifespan)
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:5173",
-        "http://127.0.0.1:5173",
-    ],
+    allow_origins=settings.CORS_ORIGINS,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
 app.include_router(resume_router, prefix="/api/resumes")
+app.include_router(profile_router, prefix="/api/profiles")
 
 
 @app.get("/")
