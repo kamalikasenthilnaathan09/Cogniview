@@ -1,3 +1,4 @@
+from datetime import datetime, timezone
 import json
 
 from fastapi import APIRouter, Depends, HTTPException
@@ -9,6 +10,7 @@ from app.schemas.profile import (
     CandidateProfileExtraction,
     CandidateProfileResponse,
     ProfileExtractRequest,
+    ProfileUpdateRequest,
 )
 from app.services.gemini_service import GeminiServiceError, extract_candidate_profile
 
@@ -34,6 +36,7 @@ def _model_to_response(record: CandidateProfile) -> CandidateProfileResponse:
         source_filename=record.source_filename,
         source_file_type=record.source_file_type,
         created_at=record.created_at,
+        updated_at=record.updated_at,
     )
 
 
@@ -77,4 +80,43 @@ def get_candidate_profile(
     record = db.query(CandidateProfile).filter(CandidateProfile.id == profile_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Candidate profile not found.")
+    return _model_to_response(record)
+
+
+@router.patch("/{profile_id}", response_model=CandidateProfileResponse)
+def update_candidate_profile(
+    profile_id: int,
+    payload: ProfileUpdateRequest,
+    db: Session = Depends(get_db),
+) -> CandidateProfileResponse:
+    """Update editable fields of a stored candidate profile."""
+    record = db.query(CandidateProfile).filter(CandidateProfile.id == profile_id).first()
+    if not record:
+        raise HTTPException(status_code=404, detail="Candidate profile not found.")
+
+    fields_set = payload.model_fields_set
+
+    if "candidate_name" in fields_set:
+        record.candidate_name = payload.candidate_name
+    if "headline" in fields_set:
+        record.headline = payload.headline
+    if "experience_level" in fields_set and payload.experience_level is not None:
+        record.experience_level = payload.experience_level
+    if "years_of_experience" in fields_set:
+        record.years_of_experience = payload.years_of_experience
+    if "skills" in fields_set and payload.skills is not None:
+        record.skills_json = json.dumps(payload.skills)
+    if "projects" in fields_set and payload.projects is not None:
+        record.projects_json = json.dumps(payload.projects)
+    if "education" in fields_set and payload.education is not None:
+        record.education_json = json.dumps(payload.education)
+    if "suggested_focus_areas" in fields_set and payload.suggested_focus_areas is not None:
+        record.focus_areas_json = json.dumps(payload.suggested_focus_areas)
+    if "summary" in fields_set and payload.summary is not None:
+        record.summary = payload.summary
+
+    record.updated_at = datetime.now(timezone.utc)
+    db.commit()
+    db.refresh(record)
+
     return _model_to_response(record)
