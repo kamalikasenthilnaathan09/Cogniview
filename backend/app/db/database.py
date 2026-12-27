@@ -3,13 +3,22 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 
 from app.core.config import settings
 
+def _normalize_database_url(raw_url: str) -> str:
+    """Normalize legacy postgres:// URLs to SQLAlchemy-compatible postgresql://."""
+    if raw_url.startswith("postgres://"):
+        return raw_url.replace("postgres://", "postgresql://", 1)
+    return raw_url
+
+
+DATABASE_URL = _normalize_database_url(settings.DATABASE_URL)
+
 connect_args = (
     {"check_same_thread": False}
-    if settings.DATABASE_URL.startswith("sqlite")
+    if DATABASE_URL.startswith("sqlite")
     else {}
 )
 
-engine = create_engine(settings.DATABASE_URL, connect_args=connect_args)
+engine = create_engine(DATABASE_URL, connect_args=connect_args, pool_pre_ping=True)
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 
