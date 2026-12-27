@@ -4,9 +4,11 @@ from sqlalchemy.orm import declarative_base, sessionmaker
 from app.core.config import settings
 
 def _normalize_database_url(raw_url: str) -> str:
-    """Normalize legacy postgres:// URLs to SQLAlchemy-compatible postgresql://."""
+    """Normalize PostgreSQL URLs to explicitly use the installed psycopg2 driver."""
     if raw_url.startswith("postgres://"):
-        return raw_url.replace("postgres://", "postgresql://", 1)
+        return raw_url.replace("postgres://", "postgresql+psycopg2://", 1)
+    if raw_url.startswith("postgresql://"):
+        return raw_url.replace("postgresql://", "postgresql+psycopg2://", 1)
     return raw_url
 
 
