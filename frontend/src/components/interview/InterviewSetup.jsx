@@ -16,10 +16,10 @@ const INTERVIEW_MODES = [
     id: 'chatbot_technical',
     badge: 'Mode B',
     title: 'Chatbot Technical Interview',
-    description: 'Text-based AI technical round with webcam monitoring and coding.',
+    description: 'Text-based AI technical interview with interactive questions, MCQs, and answer evaluation.',
     highlights: [
       'Text-based AI conversation & MCQs',
-      'Advisory webcam monitoring',
+      'AI-powered answer evaluation & feedback',
       'Built-in programming challenges',
     ],
   },
@@ -27,7 +27,7 @@ const INTERVIEW_MODES = [
 
 const DIFFICULTIES = ['Beginner', 'Intermediate', 'Advanced'];
 const DURATIONS = [15, 20, 30, 45, 60];
-const QUESTION_COUNTS = [3, 5, 8, 10];
+const QUESTION_COUNTS = [5];
 const LANGUAGES = ['Python', 'Java', 'C', 'C++', 'JavaScript'];
 const EXPERIENCE_LEVELS = [
   'Entry-Level / Intern',
@@ -44,6 +44,7 @@ export function InterviewSetup({
   apiError,
   onCreateSession,
   onBackToProfile,
+  backButtonLabel = 'Edit Profile in Resume Analyzer',
   onBackToDashboard,
 }) {
   const profile = useMemo(() => profileResponse?.profile || {}, [profileResponse]);
@@ -116,7 +117,7 @@ export function InterviewSetup({
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div className="max-w-2xl">
           <span className="inline-flex rounded-full border border-violet-200 bg-violet-50 px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-violet-700">
-            Step 3 &bull; Interview Configuration
+            Interview Configuration
           </span>
           <h1 className="font-display mt-3 text-2xl font-extrabold tracking-tight text-slate-900 sm:text-3xl">
             Configure your AI interview
@@ -127,14 +128,16 @@ export function InterviewSetup({
           </p>
         </div>
 
-        <button
-          type="button"
-          disabled={isCreating}
-          onClick={onBackToProfile}
-          className="rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50 sm:text-sm"
-        >
-          Back to Profile Review
-        </button>
+        {onBackToProfile && (
+          <button
+            type="button"
+            disabled={isCreating}
+            onClick={onBackToProfile}
+            className="rounded-full border border-violet-200 bg-violet-50 px-4 py-2 text-xs font-semibold text-violet-700 transition hover:bg-violet-100 disabled:opacity-50 sm:text-sm"
+          >
+            {backButtonLabel}
+          </button>
+        )}
       </div>
 
       {/* Mode Selection */}

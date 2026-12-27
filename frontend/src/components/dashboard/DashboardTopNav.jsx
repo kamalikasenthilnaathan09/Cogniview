@@ -1,9 +1,22 @@
 import React from 'react';
 import { SIDEBAR_NAV_ITEMS } from './dashboardData';
+import { NotificationsDropdown } from './NotificationsDropdown';
+import { useAuth } from '../../context/AuthContext';
 
-export function DashboardTopNav({ activeItem, onOpenMobile, onSelectItem }) {
+export function DashboardTopNav({ activeItem, onOpenMobile, onSelectItem, onOpenAccount }) {
+  const { user } = useAuth();
+  const displayName = user?.full_name || 'Alex Candidate';
+  const initials = displayName
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((p) => p[0].toUpperCase())
+    .join('') || 'AC';
+  const EXTRA_LABELS = { 'profile-settings': 'Profile & Settings' };
   const activeLabel =
-    SIDEBAR_NAV_ITEMS.find((item) => item.id === activeItem)?.label || 'Dashboard';
+    SIDEBAR_NAV_ITEMS.find((item) => item.id === activeItem)?.label ||
+    EXTRA_LABELS[activeItem] ||
+    'Dashboard';
 
   return (
     <header className="sticky top-0 z-30 border-b border-violet-100/80 bg-white/85 px-4 py-3.5 backdrop-blur-md sm:px-8">
@@ -33,33 +46,15 @@ export function DashboardTopNav({ activeItem, onOpenMobile, onSelectItem }) {
           </div>
         </div>
 
-        {/* Right: sample badge, notification, settings, user avatar */}
+        {/* Right: notification, settings, user avatar */}
         <div className="flex items-center gap-2 sm:gap-3">
-          <span className="hidden rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 sm:inline-flex">
-            UI Preview • Mock Data
-          </span>
+          <NotificationsDropdown onSelectNav={onSelectItem} />
 
           <button
             type="button"
-            title="Notifications (Preview)"
-            className="relative rounded-xl border border-slate-200/80 bg-white p-2 text-violet-600 transition hover:border-violet-200 hover:bg-violet-50"
-            aria-label="Notifications"
-          >
-            <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.85}>
-              <path
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"
-              />
-            </svg>
-            <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-fuchsia-500 ring-2 ring-white" />
-          </button>
-
-          <button
-            type="button"
-            onClick={() => onSelectItem('profile-settings')}
+            onClick={() => (onOpenAccount ? onOpenAccount() : onSelectItem('profile-settings'))}
             title="Profile & Settings"
-            className="rounded-xl border border-slate-200/80 bg-white p-2 text-violet-600 transition hover:border-violet-200 hover:bg-violet-50"
+            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-slate-200/80 bg-white text-violet-600 transition hover:border-violet-200 hover:bg-violet-50"
             aria-label="Settings"
           >
             <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.85}>
@@ -74,16 +69,18 @@ export function DashboardTopNav({ activeItem, onOpenMobile, onSelectItem }) {
 
           <button
             type="button"
-            onClick={() => onSelectItem('profile-settings')}
+            onClick={() => (onOpenAccount ? onOpenAccount() : onSelectItem('profile-settings'))}
             className="flex items-center gap-2.5 rounded-full border border-violet-200/80 bg-violet-50/70 py-1 pr-3 pl-1 transition hover:bg-violet-100/70"
             aria-label="User profile menu"
           >
             <span className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-violet-600 to-fuchsia-500 text-xs font-bold text-white shadow-xs">
-              AC
+              {initials}
             </span>
             <span className="hidden text-left sm:block">
-              <span className="block text-xs font-semibold text-slate-800">Alex Candidate</span>
-              <span className="block text-[10px] text-slate-500">Sample Profile</span>
+              <span className="block text-xs font-semibold text-slate-800">{displayName}</span>
+              <span className="block text-[10px] text-slate-500">
+                {user?.email || 'Candidate Account'}
+              </span>
             </span>
           </button>
         </div>

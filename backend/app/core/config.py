@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+import secrets
 from typing import List
 
 from dotenv import load_dotenv
@@ -12,6 +13,10 @@ load_dotenv(BASE_DIR / ".env")
 def _parse_cors_origins(raw_value: str) -> List[str]:
     origins = [origin.strip() for origin in raw_value.split(",") if origin.strip()]
     return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+
+
+# Process-local fallback for development/testing if JWT_SECRET_KEY is not set in .env
+_DEV_FALLBACK_JWT_SECRET = secrets.token_urlsafe(48)
 
 
 class Settings:
@@ -28,6 +33,12 @@ class Settings:
     CORS_ORIGINS: List[str] = _parse_cors_origins(
         os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
     )
+
+    JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "").strip() or _DEV_FALLBACK_JWT_SECRET
+    JWT_ALGORITHM: str = os.getenv("JWT_ALGORITHM", "HS256").strip()
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(os.getenv("ACCESS_TOKEN_EXPIRE_MINUTES", "60"))
+    REMEMBER_ME_EXPIRE_DAYS: int = int(os.getenv("REMEMBER_ME_EXPIRE_DAYS", "14"))
+    PASSWORD_RESET_EXPIRE_MINUTES: int = int(os.getenv("PASSWORD_RESET_EXPIRE_MINUTES", "30"))
 
 
 settings = Settings()

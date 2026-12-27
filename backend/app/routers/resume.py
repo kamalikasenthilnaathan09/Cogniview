@@ -1,6 +1,13 @@
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, Depends, File, HTTPException, UploadFile
 
-from app.schemas.resume import ResumeParseResponse
+from app.core.deps import get_current_user
+from app.db.models import User
+from app.schemas.resume import (
+    ResumeAnalysisRequest,
+    ResumeAnalysisResponse,
+    ResumeParseResponse,
+)
+from app.services.gemini_service import GeminiServiceError, analyze_resume_quality
 from app.services.resume_parser import ResumeParseError, parse_resume_bytes
 
 MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024  # 10 MB
@@ -55,3 +62,22 @@ async def parse_resume(file: UploadFile = File(...)) -> ResumeParseResponse:
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
     finally:
         await file.close()
+
+
+@router.post("/analyze", response_model=ResumeAnalysisResponse)
+def analyze_resume(
+    payload: ResumeAnalysisRequest,
+    _current_user: User = Depends(get_current_user),
+) -> ResumeAnalysisResponse:
+    """Evaluate extracted resume text using Gemini without storing duplicate profiles."""
+    try:
+        analysis = analyze_resume_quality(payload.resume_text)
+    except GeminiServiceError as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
+
+    return ResumeAnalysisResponse(
+        success=True,
+        filename=payload.filename,
+        file_type=payload.file_type,
+        analysis=analysis,
+    )

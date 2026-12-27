@@ -1,13 +1,16 @@
 import { getApiBaseUrl } from './resumeApi';
+import { getStoredAuthToken } from './authApi';
 
 async function requestInterviewApi(path, options = {}) {
   const baseUrl = getApiBaseUrl().replace(/\/+$/, '');
+  const token = getStoredAuthToken();
   let response;
 
   try {
     response = await fetch(`${baseUrl}${path}`, {
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
       ...options,
@@ -77,5 +80,36 @@ export async function recordIntegrityEvent(sessionId, { eventType, details }) {
       event_type: eventType,
       details: details || null,
     }),
+  });
+}
+
+export async function startLiveInterview(sessionId) {
+  return requestInterviewApi(`/api/interviews/${sessionId}/live/start`, {
+    method: 'POST',
+  });
+}
+
+export async function submitLiveTurn(sessionId, answerText) {
+  return requestInterviewApi(`/api/interviews/${sessionId}/live/turn`, {
+    method: 'POST',
+    body: JSON.stringify({ answer_text: answerText }),
+  });
+}
+
+export async function endLiveInterview(sessionId) {
+  return requestInterviewApi(`/api/interviews/${sessionId}/live/end`, {
+    method: 'POST',
+  });
+}
+
+export async function evaluateInterviewSession(sessionId) {
+  return requestInterviewApi(`/api/interviews/${sessionId}/evaluate`, {
+    method: 'POST',
+  });
+}
+
+export async function getInterviewEvaluation(sessionId) {
+  return requestInterviewApi(`/api/interviews/${sessionId}/evaluation`, {
+    method: 'GET',
   });
 }

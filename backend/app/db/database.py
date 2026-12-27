@@ -23,30 +23,40 @@ def get_db():
         db.close()
 
 
-def _ensure_interview_session_columns() -> None:
-    """Add Phase 3A columns to existing SQLite interview_sessions tables if needed."""
+def _ensure_table_columns() -> None:
+    """Safely add new columns to existing SQLite tables without deleting data."""
     if not settings.DATABASE_URL.startswith("sqlite"):
         return
 
-    new_columns = {
-        "experience_level": "VARCHAR(64) NOT NULL DEFAULT 'Not Specified'",
-        "difficulty": "VARCHAR(32) NOT NULL DEFAULT 'Intermediate'",
-        "duration_minutes": "INTEGER NOT NULL DEFAULT 30",
-        "question_count": "INTEGER NOT NULL DEFAULT 5",
-        "programming_language": "VARCHAR(32)",
-        "topics_json": "TEXT NOT NULL DEFAULT '[]'",
+    migrations = {
+        "candidate_profiles": {
+            "user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+        },
+        "interview_sessions": {
+            "user_id": "INTEGER REFERENCES users(id) ON DELETE SET NULL",
+            "experience_level": "VARCHAR(64) NOT NULL DEFAULT 'Not Specified'",
+            "difficulty": "VARCHAR(32) NOT NULL DEFAULT 'Intermediate'",
+            "duration_minutes": "INTEGER NOT NULL DEFAULT 30",
+            "question_count": "INTEGER NOT NULL DEFAULT 5",
+            "programming_language": "VARCHAR(32)",
+            "topics_json": "TEXT NOT NULL DEFAULT '[]'",
+            "current_question_order": "INTEGER NOT NULL DEFAULT 1",
+            "follow_ups_used": "INTEGER NOT NULL DEFAULT 0",
+            "evaluation_json": "TEXT",
+        },
     }
 
     with engine.begin() as conn:
-        existing = {
-            row[1]
-            for row in conn.execute(text("PRAGMA table_info(interview_sessions)")).fetchall()
-        }
-        for col_name, col_def in new_columns.items():
-            if col_name not in existing:
-                conn.execute(
-                    text(f"ALTER TABLE interview_sessions ADD COLUMN {col_name} {col_def}")
-                )
+        for table_name, cols in migrations.items():
+            existing = {
+                row[1]
+                for row in conn.execute(text(f"PRAGMA table_info({table_name})")).fetchall()
+            }
+            for col_name, col_def in cols.items():
+                if col_name not in existing:
+                    conn.execute(
+                        text(f"ALTER TABLE {table_name} ADD COLUMN {col_name} {col_def}")
+                    )
 
 
 def init_db() -> None:
@@ -54,4 +64,4 @@ def init_db() -> None:
     from app.db import models  # noqa: F401
 
     Base.metadata.create_all(bind=engine)
-    _ensure_interview_session_columns()
+    _ensure_table_columns()

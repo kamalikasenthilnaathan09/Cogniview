@@ -127,6 +127,7 @@ export function CandidateProfileReview({
   onProceedToSetup,
   onChangeResume,
   onBackToDashboard,
+  showProceedButton = true,
 }) {
   const initialForm = useMemo(
     () => normalizeFormState(profileResponse?.profile),
@@ -402,19 +403,25 @@ export function CandidateProfileReview({
             type="button"
             disabled={isSaving}
             onClick={handleSave}
-            className="rounded-full border border-violet-300 bg-violet-50 px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60"
+            className={
+              showProceedButton
+                ? 'rounded-full border border-violet-300 bg-violet-50 px-5 py-2.5 text-sm font-semibold text-violet-700 transition hover:bg-violet-100 disabled:cursor-not-allowed disabled:opacity-60'
+                : 'rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(124,58,237,0.45)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60'
+            }
           >
             {isSaving ? 'Saving Profile...' : 'Save Profile'}
           </button>
 
-          <button
-            type="button"
-            disabled={isSaving}
-            onClick={handleProceed}
-            className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(124,58,237,0.45)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {isSaving ? 'Saving...' : 'Proceed to Interview Setup'}
-          </button>
+          {showProceedButton && (
+            <button
+              type="button"
+              disabled={isSaving}
+              onClick={handleProceed}
+              className="rounded-full bg-gradient-to-r from-violet-600 to-fuchsia-600 px-6 py-2.5 text-sm font-semibold text-white shadow-[0_10px_24px_-8px_rgba(124,58,237,0.45)] transition hover:brightness-105 disabled:cursor-not-allowed disabled:opacity-60"
+            >
+              {isSaving ? 'Saving...' : 'Proceed to Interview Setup'}
+            </button>
+          )}
         </div>
       </div>
     </section>

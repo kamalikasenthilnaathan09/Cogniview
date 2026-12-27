@@ -2,11 +2,10 @@ export const SIDEBAR_NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard' },
   { id: 'mock-interviews', label: 'Mock Interviews' },
   { id: 'resume-analyzer', label: 'Resume Analyzer' },
+  { id: 'resume-builder', label: 'Resume Builder' },
   { id: 'jd-analyzer', label: 'Job Description Analyzer' },
   { id: 'performance-analytics', label: 'Performance Analytics' },
-  { id: 'learning-roadmap', label: 'Learning Roadmap' },
   { id: 'interview-history', label: 'Interview History' },
-  { id: 'profile-settings', label: 'Profile & Settings' },
 ];
 
 export const SAMPLE_STATS = [

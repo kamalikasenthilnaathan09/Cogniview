@@ -1,11 +1,13 @@
 from datetime import datetime, timezone
 import json
+from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from sqlalchemy.orm import Session
 
+from app.core.deps import get_optional_current_user
 from app.db.database import get_db
-from app.db.models import CandidateProfile
+from app.db.models import CandidateProfile, User
 from app.schemas.profile import (
     CandidateProfileExtraction,
     CandidateProfileResponse,
@@ -40,10 +42,17 @@ def _model_to_response(record: CandidateProfile) -> CandidateProfileResponse:
     )
 
 
+def _assert_profile_access(record: CandidateProfile, current_user: Optional[User]) -> None:
+    if record.user_id is not None:
+        if not current_user or record.user_id != current_user.id:
+            raise HTTPException(status_code=403, detail="You do not have permission to access this profile.")
+
+
 @router.post("/extract", response_model=CandidateProfileResponse)
 def create_candidate_profile(
     payload: ProfileExtractRequest,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> CandidateProfileResponse:
     """Extract a structured candidate profile from resume text and persist it in SQLite."""
     try:
@@ -52,6 +61,7 @@ def create_candidate_profile(
         raise HTTPException(status_code=exc.status_code, detail=exc.detail) from exc
 
     record = CandidateProfile(
+        user_id=current_user.id if current_user else None,
         candidate_name=extracted.candidate_name,
         headline=extracted.headline,
         experience_level=extracted.experience_level,
@@ -71,15 +81,41 @@ def create_candidate_profile(
     return _model_to_response(record)
 
 
+@router.get("/latest", response_model=CandidateProfileResponse)
+def get_latest_candidate_profile(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
+) -> CandidateProfileResponse:
+    """Fetch the most recently saved candidate profile for the current user."""
+    query = db.query(CandidateProfile)
+    if current_user:
+        query = query.filter(CandidateProfile.user_id == current_user.id)
+    else:
+        query = query.filter(CandidateProfile.user_id.is_(None))
+
+    record = (
+        query.order_by(CandidateProfile.updated_at.desc(), CandidateProfile.id.desc())
+        .first()
+    )
+    if not record:
+        raise HTTPException(
+            status_code=404,
+            detail="No saved candidate profile found. Please analyze your resume first.",
+        )
+    return _model_to_response(record)
+
+
 @router.get("/{profile_id}", response_model=CandidateProfileResponse)
 def get_candidate_profile(
     profile_id: int,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> CandidateProfileResponse:
     """Fetch a previously extracted candidate profile by ID."""
     record = db.query(CandidateProfile).filter(CandidateProfile.id == profile_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Candidate profile not found.")
+    _assert_profile_access(record, current_user)
     return _model_to_response(record)
 
 
@@ -88,11 +124,13 @@ def update_candidate_profile(
     profile_id: int,
     payload: ProfileUpdateRequest,
     db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_current_user),
 ) -> CandidateProfileResponse:
     """Update editable fields of a stored candidate profile."""
     record = db.query(CandidateProfile).filter(CandidateProfile.id == profile_id).first()
     if not record:
         raise HTTPException(status_code=404, detail="Candidate profile not found.")
+    _assert_profile_access(record, current_user)
 
     fields_set = payload.model_fields_set
 

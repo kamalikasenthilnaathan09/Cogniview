@@ -30,7 +30,7 @@ export function CtaSection() {
 
           <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
             <a
-              href="#top"
+              href="/register"
               className="btn-neon-gradient rounded-full px-8 py-3.5 text-sm font-semibold text-white"
             >
               Get Started Free

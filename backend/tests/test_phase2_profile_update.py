@@ -116,3 +116,11 @@ def test_patch_nonexistent_profile_returns_404(seeded_profile_db):
         )
     assert res.status_code == 404
     assert "not found" in res.json()["detail"].lower()
+
+
+def test_get_latest_candidate_profile(seeded_profile_db):
+    profile_id = seeded_profile_db
+    with TestClient(app) as client:
+        res = client.get("/api/profiles/latest")
+    assert res.status_code == 200
+    assert res.json()["profile_id"] == profile_id

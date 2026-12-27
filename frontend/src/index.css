@@ -144,3 +144,55 @@
     radial-gradient(1px 1px at 42% 84%, rgba(255, 255, 255, 0.3) 0%, transparent 100%);
   background-size: 520px 520px;
 }
+
+@keyframes avatarBreathe {
+  0%, 100% {
+    transform: translateY(0px) scale(1);
+  }
+  50% {
+    transform: translateY(-2px) scale(1.008);
+  }
+}
+
+@keyframes avatarMouthSpeak {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  25% {
+    transform: scaleY(1.15);
+  }
+  50% {
+    transform: scaleY(0.6);
+  }
+  75% {
+    transform: scaleY(1.3);
+  }
+}
+
+.animate-avatar-breathe {
+  animation: avatarBreathe 4.5s ease-in-out infinite;
+}
+
+.animate-avatar-speak {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: avatarMouthSpeak 0.34s ease-in-out infinite;
+}
+
+@media print {
+  aside,
+  header,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  main {
+    background: #ffffff !important;
+    color: #0f172a !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    overflow: visible !important;
+    height: auto !important;
+  }
+}

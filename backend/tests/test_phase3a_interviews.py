@@ -63,19 +63,35 @@ def test_create_chatbot_interview_session_and_retrieve(monkeypatch, seeded_profi
     mock_questions = {
         "questions": [
             {
-                "question_text": "Explain how FastAPI dependency injection works in your Cogniview Resume Parser project.",
-                "question_type": "resume_project",
+                "question_text": "What does HTTP status code 413 represent in a REST API?",
+                "question_type": "mcq",
+                "difficulty": "Intermediate",
+                "topic": "REST APIs",
+                "mcq_choices": ["200 OK", "401 Unauthorized", "413 Payload Too Large", "500 Internal Server Error"],
+                "coding_test_cases": None,
+            },
+            {
+                "question_text": "Define dependency injection in FastAPI in one or two sentences.",
+                "question_type": "technical",
                 "difficulty": "Intermediate",
                 "topic": "FastAPI",
                 "mcq_choices": None,
                 "coding_test_cases": None,
             },
             {
-                "question_text": "Which HTTP status code is most appropriate for a payload exceeding the 10 MB limit?",
-                "question_type": "mcq",
+                "question_text": "In your Cogniview Resume Parser, why validate file signatures beyond MIME type?",
+                "question_type": "resume_project",
                 "difficulty": "Intermediate",
-                "topic": "REST APIs",
-                "mcq_choices": ["200 OK", "401 Unauthorized", "413 Payload Too Large", "500 Internal Server Error"],
+                "topic": "Security",
+                "mcq_choices": None,
+                "coding_test_cases": None,
+            },
+            {
+                "question_text": "Which SQLite constraint prevents duplicate user emails?",
+                "question_type": "technical",
+                "difficulty": "Intermediate",
+                "topic": "Databases",
+                "mcq_choices": None,
                 "coding_test_cases": None,
             },
             {
@@ -92,8 +108,11 @@ def test_create_chatbot_interview_session_and_retrieve(monkeypatch, seeded_profi
         ]
     }
 
+    captured_prompts = []
+
     class FakeModels:
-        def generate_content(self, **_kwargs):
+        def generate_content(self, **kwargs):
+            captured_prompts.append(kwargs.get("contents", ""))
             return SimpleNamespace(text=json.dumps(mock_questions))
 
     monkeypatch.setattr(
@@ -112,7 +131,7 @@ def test_create_chatbot_interview_session_and_retrieve(monkeypatch, seeded_profi
                 "mode": "chatbot_technical",
                 "difficulty": "Intermediate",
                 "duration_minutes": 30,
-                "question_count": 3,
+                "question_count": 5,
                 "programming_language": "Python",
                 "topics": ["FastAPI", "REST APIs", "Python Algorithms"],
             },
@@ -122,9 +141,10 @@ def test_create_chatbot_interview_session_and_retrieve(monkeypatch, seeded_profi
         assert session_data["success"] is True
         assert session_data["mode"] == "chatbot_technical"
         assert session_data["programming_language"] == "Python"
-        assert len(session_data["questions"]) == 3
-        assert session_data["questions"][1]["mcq_choices"][2] == "413 Payload Too Large"
-        assert len(session_data["questions"][2]["coding_test_cases"]) == 2
+        assert len(session_data["questions"]) == 5
+        assert session_data["questions"][0]["mcq_choices"][2] == "413 Payload Too Large"
+        assert len(session_data["questions"][4]["coding_test_cases"]) == 2
+        assert "CHATBOT TECHNICAL INTERVIEW" in captured_prompts[0]
 
         session_id = session_data["id"]
 
@@ -132,7 +152,7 @@ def test_create_chatbot_interview_session_and_retrieve(monkeypatch, seeded_profi
         get_res = client.get(f"/api/interviews/{session_id}")
         assert get_res.status_code == 200
         assert get_res.json()["id"] == session_id
-        assert len(get_res.json()["questions"]) == 3
+        assert len(get_res.json()["questions"]) == 5
 
         # Retrieve interview history
         history_res = client.get("/api/interviews")
@@ -158,6 +178,22 @@ def test_create_live_video_interview_session(monkeypatch, seeded_profile):
     mock_questions = {
         "questions": [
             {
+                "question_text": "What originally drew you into software engineering, and what kind of work excites you most?",
+                "question_type": "behavioral",
+                "difficulty": "Beginner",
+                "topic": "Warm-up",
+                "mcq_choices": None,
+                "coding_test_cases": None,
+            },
+            {
+                "question_text": "Looking back at your B.Tech Computer Science studies, which project taught you the most?",
+                "question_type": "behavioral",
+                "difficulty": "Beginner",
+                "topic": "Education",
+                "mcq_choices": None,
+                "coding_test_cases": None,
+            },
+            {
                 "question_text": "Walk me through the architecture of your Cogniview Resume Parser.",
                 "question_type": "resume_project",
                 "difficulty": "Beginner",
@@ -166,7 +202,15 @@ def test_create_live_video_interview_session(monkeypatch, seeded_profile):
                 "coding_test_cases": None,
             },
             {
-                "question_text": "Tell me about a challenging bug you resolved recently.",
+                "question_text": "In your own words, how does a REST API handle stateless authentication?",
+                "question_type": "technical",
+                "difficulty": "Beginner",
+                "topic": "REST APIs",
+                "mcq_choices": None,
+                "coding_test_cases": None,
+            },
+            {
+                "question_text": "Tell me about a challenging bug you resolved recently and how you approached it.",
                 "question_type": "behavioral",
                 "difficulty": "Beginner",
                 "topic": "Problem Solving",
@@ -176,8 +220,11 @@ def test_create_live_video_interview_session(monkeypatch, seeded_profile):
         ]
     }
 
+    captured_prompts = []
+
     class FakeModels:
-        def generate_content(self, **_kwargs):
+        def generate_content(self, **kwargs):
+            captured_prompts.append(kwargs.get("contents", ""))
             return SimpleNamespace(text=json.dumps(mock_questions))
 
     monkeypatch.setattr(
@@ -196,14 +243,16 @@ def test_create_live_video_interview_session(monkeypatch, seeded_profile):
                 "mode": "live_video",
                 "difficulty": "Beginner",
                 "duration_minutes": 20,
-                "question_count": 2,
+                "question_count": 5,
                 "topics": [],
             },
         )
     assert res.status_code == 201
     assert res.json()["mode"] == "live_video"
     assert res.json()["programming_language"] is None
-    assert len(res.json()["questions"]) == 2
+    assert len(res.json()["questions"]) == 5
+    assert "LIVE SPOKEN AI VIDEO INTERVIEW" in captured_prompts[0]
+    assert all(q["mcq_choices"] is None and q["coding_test_cases"] is None for q in res.json()["questions"])
 
 
 def test_missing_profile_and_invalid_configurations(seeded_profile):

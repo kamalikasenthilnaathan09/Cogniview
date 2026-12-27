@@ -1,13 +1,16 @@
 import { getApiBaseUrl } from './resumeApi';
+import { getStoredAuthToken } from './authApi';
 
 async function requestProfileApi(path, options = {}) {
   const baseUrl = getApiBaseUrl().replace(/\/+$/, '');
+  const token = getStoredAuthToken();
   let response;
 
   try {
     response = await fetch(`${baseUrl}${path}`, {
       headers: {
         'Content-Type': 'application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
         ...(options.headers || {}),
       },
       ...options,
@@ -26,23 +29,21 @@ async function requestProfileApi(path, options = {}) {
   }
 
   if (!response.ok) {
+    let message = `Profile request failed (HTTP ${response.status}). Please try again.`;
     if (payload && typeof payload.detail === 'string' && payload.detail.trim()) {
-      throw new Error(payload.detail);
+      message = payload.detail;
+    } else if (payload && Array.isArray(payload.detail) && payload.detail.length > 0) {
+      message = payload.detail[0]?.msg || 'Invalid profile input.';
+    } else if (response.status === 503) {
+      message = 'Gemini AI profiling is not configured yet. Please set GEMINI_API_KEY on the backend.';
+    } else if (response.status === 429) {
+      message = 'Gemini API quota or rate limit exceeded. Please wait a moment and try again.';
+    } else if (response.status === 404) {
+      message = 'The requested candidate profile could not be found.';
     }
-    if (payload && Array.isArray(payload.detail) && payload.detail.length > 0) {
-      const firstMsg = payload.detail[0]?.msg || 'Invalid profile input.';
-      throw new Error(firstMsg);
-    }
-    if (response.status === 503) {
-      throw new Error('Gemini AI profiling is not configured yet. Please set GEMINI_API_KEY on the backend.');
-    }
-    if (response.status === 429) {
-      throw new Error('Gemini API quota or rate limit exceeded. Please wait a moment and try again.');
-    }
-    if (response.status === 404) {
-      throw new Error('The requested candidate profile could not be found.');
-    }
-    throw new Error(`Profile request failed (HTTP ${response.status}). Please try again.`);
+    const err = new Error(message);
+    err.status = response.status;
+    throw err;
   }
 
   if (!payload || payload.success !== true || !payload.profile || typeof payload.profile_id !== 'number') {
@@ -64,6 +65,12 @@ export async function extractCandidateProfile({ resumeText, filename, fileType }
       filename: filename || null,
       file_type: fileType || null,
     }),
+  });
+}
+
+export async function getLatestCandidateProfile() {
+  return requestProfileApi('/api/profiles/latest', {
+    method: 'GET',
   });
 }
 

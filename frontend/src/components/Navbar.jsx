@@ -8,8 +8,16 @@ const NAV_LINKS = [
   { label: 'Login', href: '#get-started' },
 ];
 
-export function Navbar() {
+export function Navbar({ onNavigate }) {
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const handleAuthNav = (e, path) => {
+    if (onNavigate) {
+      e.preventDefault();
+      setMobileOpen(false);
+      onNavigate(path);
+    }
+  };
 
   return (
     <header className="sticky top-0 z-50 border-b border-white/[0.06] bg-[#05060c]/75 backdrop-blur-xl">
@@ -23,14 +31,16 @@ export function Navbar() {
           {NAV_LINKS.map((item) => (
             <a
               key={item.label}
-              href={item.href}
+              href={item.label === 'Login' ? '/login' : item.href}
+              onClick={item.label === 'Login' ? (e) => handleAuthNav(e, '/login') : undefined}
               className="text-sm font-medium text-slate-300 transition-colors duration-200 hover:text-white"
             >
               {item.label}
             </a>
           ))}
           <a
-            href="#get-started"
+            href="/register"
+            onClick={(e) => handleAuthNav(e, '/register')}
             className="btn-neon-gradient rounded-full px-5 py-2 text-sm font-semibold text-white"
           >
             Get Started Free
@@ -62,16 +72,22 @@ export function Navbar() {
             {NAV_LINKS.map((item) => (
               <a
                 key={item.label}
-                href={item.href}
-                onClick={() => setMobileOpen(false)}
+                href={item.label === 'Login' ? '/login' : item.href}
+                onClick={(e) => {
+                  if (item.label === 'Login') {
+                    handleAuthNav(e, '/login');
+                  } else {
+                    setMobileOpen(false);
+                  }
+                }}
                 className="rounded-lg px-3 py-2 text-sm font-medium text-slate-300 hover:bg-white/5 hover:text-white"
               >
                 {item.label}
               </a>
             ))}
             <a
-              href="#get-started"
-              onClick={() => setMobileOpen(false)}
+              href="/register"
+              onClick={(e) => handleAuthNav(e, '/register')}
               className="btn-neon-gradient mt-1 rounded-full px-5 py-2.5 text-center text-sm font-semibold text-white"
             >
               Get Started Free
