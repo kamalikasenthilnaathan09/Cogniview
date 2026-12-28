@@ -10,9 +10,27 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 load_dotenv(BASE_DIR / ".env")
 
 
+DEFAULT_CORS_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+    "https://cogniview-sand.vercel.app",
+]
+
+
 def _parse_cors_origins(raw_value: str) -> List[str]:
-    origins = [origin.strip() for origin in raw_value.split(",") if origin.strip()]
-    return origins or ["http://localhost:5173", "http://127.0.0.1:5173"]
+    origins = [
+        origin.strip().rstrip("/")
+        for origin in raw_value.split(",")
+        if origin.strip() and origin.strip() != "*"
+    ]
+    merged: List[str] = []
+    for origin in origins or DEFAULT_CORS_ORIGINS:
+        if origin not in merged:
+            merged.append(origin)
+    for required_origin in DEFAULT_CORS_ORIGINS:
+        if required_origin not in merged:
+            merged.append(required_origin)
+    return merged
 
 
 # Process-local fallback for development/testing if JWT_SECRET_KEY is not set in .env
@@ -31,7 +49,7 @@ class Settings:
     GEMINI_API_KEY: str = os.getenv("GEMINI_API_KEY", "").strip()
     GEMINI_MODEL: str = os.getenv("GEMINI_MODEL", "gemini-2.5-flash").strip()
     CORS_ORIGINS: List[str] = _parse_cors_origins(
-        os.getenv("CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173")
+        os.getenv("CORS_ORIGINS", ",".join(DEFAULT_CORS_ORIGINS))
     )
 
     JWT_SECRET_KEY: str = os.getenv("JWT_SECRET_KEY", "").strip() or _DEV_FALLBACK_JWT_SECRET
